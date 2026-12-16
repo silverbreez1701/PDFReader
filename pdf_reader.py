@@ -112,7 +112,39 @@ class PdfReader(tk.Tk):
         if path:
             self.open_file(path)
 
+    def _is_trusted(self, path):
+        """Refuse non-PDF files, and ask before opening files downloaded from the internet."""
+        try:
+            with open(path, "rb") as f:
+                head = f.read(1024)
+        except OSError as exc:
+            messagebox.showerror("Could not open file", f"{path}\n\n{exc}")
+            return False
+        if b"%PDF-" not in head:
+            messagebox.showerror("Not a PDF", f"{path}\n\nThis file is not a PDF, so it was not opened.")
+            return False
+        # Windows tags downloaded files with a Mark-of-the-Web (Zone.Identifier stream).
+        # ZoneId 3 = Internet, 4 = Restricted sites.
+        zone = 0
+        try:
+            with open(path + ":Zone.Identifier", encoding="utf-8", errors="ignore") as f:
+                for line in f:
+                    if line.strip().lower().startswith("zoneid="):
+                        zone = int(line.split("=", 1)[1].strip())
+        except (OSError, ValueError):
+            pass  # no mark (local file) or not on Windows
+        if zone >= 3:
+            return messagebox.askyesno(
+                "File from the internet",
+                f"{os.path.basename(path)} was downloaded from the internet.\n\n"
+                "PDFs from unknown sources can be used in attacks. Only open it if you "
+                "trust where it came from.\n\nOpen it anyway?",
+                icon="warning", default="no")
+        return True
+
     def open_file(self, path):
+        if not self._is_trusted(path):
+            return
         try:
             pdf = pdfium.PdfDocument(path)
             # Clamp page sizes so a malformed file can't ask for absurd dimensions

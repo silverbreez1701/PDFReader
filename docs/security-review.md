@@ -33,6 +33,7 @@ No known vulnerabilities were found in any dependency.
 **Manual review.**
 
 - *Active content:* PDFium's form and JavaScript support is never initialised (`init_forms` is not called), so PDF JavaScript, form actions and links are not executed. The viewer never opens URLs, launches programs or writes files.
+- *Untrusted files:* the viewer refuses files without a `%PDF-` header (so non-PDF data never reaches PDFium), and asks before opening a file that Windows has marked as downloaded from the internet (Mark-of-the-Web, ZoneId 3 or 4). The default answer is No.
 - *Memory limits:* page sizes are clamped to the PDF maximum (14,400 pt), and zoom is capped so no single rendered page exceeds 30 million pixels (~120 MB). Only pages near the viewport are kept in memory.
 - *Installer:* installs per user to `%LOCALAPPDATA%\Programs\PDFReader` with no elevation. The bundled payload is built by us, so archive path traversal does not apply. The `.pdf` open command quotes both the exe path and `"%1"`. Registry writes are limited to HKCU keys the app owns, plus the standard `OpenWithProgids` and `RegisteredApplications` values, all removed on uninstall. System tools are now called by full `System32` path.
 - *Uninstall:* removes all registry entries, the Start menu shortcut and the install folder (deleted by a delayed `cmd` after the uninstaller exits). Verified by installing, uninstalling and checking each item.
