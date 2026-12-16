@@ -15,6 +15,9 @@ from PIL import ImageTk
 import a11y
 import sandbox
 
+# The Microsoft Store edition is named "Just PDF"; the GitHub (installer) edition is "PDF Reader".
+APP_NAME = "Just PDF" if sandbox._is_packaged() else "PDF Reader"
+
 GAP = 12                 # pixels between pages
 ZOOM_STEPS = [0.25, 0.33, 0.5, 0.67, 0.75, 0.9, 1.0, 1.1, 1.25, 1.5,
               1.75, 2.0, 2.5, 3.0, 4.0, 5.0]
@@ -57,7 +60,7 @@ class PdfReader(tk.Tk):
         super().__init__()
         global DPI_SCALE
         DPI_SCALE = self.winfo_fpixels("1i") / 72
-        self.title("PDF Reader")
+        self.title(APP_NAME)
         icon = os.path.join(getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__))), "assets", "app.ico")
         if os.path.exists(icon) and sys.platform == "win32":
             self.iconbitmap(default=icon)
@@ -114,7 +117,7 @@ class PdfReader(tk.Tk):
         menubar.add_cascade(label="Go", underline=0, menu=m)
         m = tk.Menu(menubar, tearoff=False)
         m.add_command(label="Keyboard shortcuts", underline=0, accelerator="F1", command=self.show_shortcuts)
-        m.add_command(label="About PDF Reader", underline=0, command=self.show_about)
+        m.add_command(label=f"About {APP_NAME}", underline=0, command=self.show_about)
         menubar.add_cascade(label="Help", underline=0, menu=m)
         self.config(menu=menubar)
 
@@ -234,11 +237,11 @@ class PdfReader(tk.Tk):
         a11y.label(self.page_total, self.page_total.cget("text"), a11y.ROLE_STATICTEXT)
         a11y.label(self.zoom_label, f"Zoom {self.zoom_label.cget('text')}", a11y.ROLE_STATICTEXT)
         if not self.pdf:
-            self.title("PDF Reader")
+            self.title(APP_NAME)
             return
         # Screen readers read the window title, so it carries the current page and zoom
         self.title(f"{self.doc_name} - Page {self.current_page() + 1} of {len(self.sizes)}"
-                   f" - {round(self.zoom * 100)}% - PDF Reader")
+                   f" - {round(self.zoom * 100)}% - {APP_NAME}")
 
     def focus_page_box(self):
         if self.pdf:
@@ -281,8 +284,8 @@ class PdfReader(tk.Tk):
             "F1\tThis list"]))
 
     def show_about(self):
-        messagebox.showinfo("About PDF Reader",
-                            "PDF Reader: a simple, open-source PDF viewer.\n"
+        messagebox.showinfo(f"About {APP_NAME}",
+                            f"{APP_NAME}: a simple, open-source PDF viewer.\n"
                             "PDFs are rendered in a sandbox. MIT License.\n\n"
                             "https://github.com/silverbreez1701/PDFReader")
 
@@ -506,7 +509,7 @@ class PdfReader(tk.Tk):
         hdc, pages = choice
 
         def progress(n, total):
-            self.title(f"Printing page {n} of {total}… - PDF Reader")
+            self.title(f"Printing page {n} of {total}… - {APP_NAME}")
             self.update_idletasks()
 
         try:

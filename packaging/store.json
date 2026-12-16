@@ -1,7 +1,7 @@
 {
-  "_comment": "Replace these with the values from Partner Center > your app > Product management > Product identity.",
-  "IdentityName": "PDFReader.Dev",
-  "Publisher": "CN=PDFReaderDev",
-  "PublisherDisplayName": "PDF Reader contributors",
-  "DisplayName": "PDF Reader"
+  "_comment": "Values from Partner Center > Just PDF > Product management > Product identity (Store ID 9NDZBD911HBP, PFN Valianttech.JustPDF_f1f9nsrnwr5br).",
+  "IdentityName": "Valianttech.JustPDF",
+  "Publisher": "CN=4C467565-8662-4B07-9BF1-E592FEE9DB6D",
+  "PublisherDisplayName": "Valiant tech",
+  "DisplayName": "Just PDF"
 }
