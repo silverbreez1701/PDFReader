@@ -49,3 +49,24 @@ Compress-Archive -Path dist\PDFReader\* -DestinationPath build\payload.zip -Forc
     --icon assets\app.ico --add-data "build\payload.zip;." installer\setup.py
 
 Write-Host "Built dist\PDFReader-Setup.exe (version $ver)"
+
+# 3. Microsoft Store package (needs MakeAppx.exe from the Windows SDK; skipped if it isn't installed)
+$makeappx = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\makeappx.exe" -ErrorAction SilentlyContinue |
+    Sort-Object FullName | Select-Object -Last 1
+if ($makeappx) {
+    $store = Get-Content packaging\store.json -Raw | ConvertFrom-Json
+    $layout = "build\msix"
+    if (Test-Path $layout) { Remove-Item $layout -Recurse -Force }
+    Copy-Item dist\PDFReader $layout -Recurse
+    Copy-Item packaging\Assets "$layout\Assets" -Recurse
+    $manifest = (Get-Content packaging\AppxManifest.xml -Raw).Replace("{{Version}}", "$ver.0")
+    foreach ($k in "IdentityName", "Publisher", "PublisherDisplayName", "DisplayName") {
+        $manifest = $manifest.Replace("{{$k}}", [System.Security.SecurityElement]::Escape($store.$k))
+    }
+    Set-Content "$layout\AppxManifest.xml" $manifest -Encoding utf8
+    & $makeappx.FullName pack /o /d $layout /p dist\PDFReader.msix | Select-Object -Last 1
+    if ($LASTEXITCODE) { throw "MakeAppx failed" }
+    Write-Host "Built dist\PDFReader.msix (upload this to Partner Center)"
+} else {
+    Write-Host "Windows SDK not found: skipped the Store package"
+}

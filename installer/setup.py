@@ -18,7 +18,7 @@ import zipfile
 from tkinter import Tk, messagebox
 
 APP = "PDF Reader"
-VERSION = "1.1.1"
+VERSION = "1.2.0"
 EXE = "PDFReader.exe"
 PROGID = "PDFReader.pdf"
 DEST = os.path.join(os.environ["LOCALAPPDATA"], "Programs", "PDFReader")

@@ -62,6 +62,8 @@ class PdfReader(tk.Tk):
         bar.pack(side=tk.TOP, fill=tk.X)
 
         tk.Button(bar, text="Open…", command=self.ask_open).pack(side=tk.LEFT)
+        if sys.platform == "win32":
+            tk.Button(bar, text="Print…", command=self.print_document).pack(side=tk.LEFT, padx=(4, 0))
         tk.Button(bar, text="◀", width=3, command=lambda: self.go_page(self.current_page() - 1)).pack(side=tk.LEFT, padx=(12, 0))
         self.page_var = tk.StringVar(value="")
         entry = tk.Entry(bar, textvariable=self.page_var, width=5, justify="center")
@@ -93,6 +95,7 @@ class PdfReader(tk.Tk):
 
     def _bind_keys(self):
         self.bind("<Control-o>", lambda e: self.ask_open())
+        self.bind("<Control-p>", lambda e: self.print_document())
         self.bind("<Control-plus>", lambda e: self.zoom_in())
         self.bind("<Control-equal>", lambda e: self.zoom_in())
         self.bind("<Control-minus>", lambda e: self.zoom_out())
@@ -313,6 +316,29 @@ class PdfReader(tk.Tk):
         avail = self.canvas.winfo_width() - 2 * GAP
         self.set_zoom(avail / (widest * DPI_SCALE))
 
+
+    # ---------- Printing ----------
+    def print_document(self):
+        if not self.pdf or sys.platform != "win32":
+            return
+        import printing  # Windows only
+        choice = printing.ask_printer(int(self.wm_frame(), 16), len(self.sizes), self.current_page())
+        if not choice:
+            return
+        hdc, pages = choice
+        title = self.title()
+
+        def progress(n, total):
+            self.title(f"Printing page {n} of {total}… - PDF Reader")
+            self.update_idletasks()
+
+        try:
+            printing.print_pages(hdc, self.renderer, self.sizes, pages, title.removesuffix(" - PDF Reader"),
+                                 MAX_PAGE_PIXELS, progress=progress)
+        except Exception as exc:
+            messagebox.showerror("Print", f"Printing failed.\n\n{exc}")
+        finally:
+            self.title(title)
 
     def _quit(self):
         self.renderer.stop()

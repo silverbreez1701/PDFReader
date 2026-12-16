@@ -1,10 +1,11 @@
 # PDF Reader
 
-A deliberately tiny, open-source PDF viewer: two small Python files.
+A deliberately tiny, open-source PDF viewer: a few small Python files.
 
 - Open a PDF (button, `Ctrl+O`, or pass a path on the command line)
 - Scroll continuously through all pages
 - Jump between pages (◀ ▶ buttons, type a page number, `PgUp`/`PgDn`, `Home`/`End`)
+- Print (**Print…** button or `Ctrl+P`): choose a printer, page range and copies
 - Zoom (− / + buttons, `Ctrl` + mouse wheel, `Ctrl` `+` / `-`, `Ctrl+0` for 100%, **Fit width**)
 
 Only the pages on screen are rendered, so large PDFs open quickly.

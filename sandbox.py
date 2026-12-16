@@ -245,8 +245,17 @@ def _make_job(k32):
     return job
 
 
+def _is_packaged():
+    """True when running as a Microsoft Store (MSIX) app."""
+    import ctypes
+    length = ctypes.c_uint32(0)
+    return ctypes.windll.kernel32.GetCurrentPackageFullName(ctypes.byref(length), None) != 15700  # APPMODEL_ERROR_NO_PACKAGE
+
+
 def _grant_read(folder, sid_str):
     """Give the AppContainer read/execute access to the app folder (once)."""
+    if _is_packaged():
+        return  # Store installs are read-only and already readable by AppContainers
     icacls = os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32", "icacls.exe")
     flags = subprocess.CREATE_NO_WINDOW
     current = subprocess.run([icacls, folder], capture_output=True, text=True, creationflags=flags).stdout

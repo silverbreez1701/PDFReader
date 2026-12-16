@@ -63,6 +63,8 @@ Verified by running a probe program inside the same sandbox:
 | Write to its own private temp folder | allowed (`%LOCALAPPDATA%\Packages\pdfreader.renderer\AC\Temp`) |
 | See that other windows exist | allowed (it can't use or message them; full UI isolation would need a separate desktop) |
 
+**Printing** keeps the same boundary: pages are rendered to plain images by the sandboxed renderer and drawn on the printer with Windows GDI, so the PDF itself never reaches the print system.
+
 When run from source (`python pdf_reader.py`) the renderer is still a separate process but not sandboxed, because Python's own install folder isn't readable from an AppContainer. Release builds are always sandboxed.
 
 ## Accepted risks

@@ -1,0 +1,7 @@
+{
+  "_comment": "Replace these with the values from Partner Center > your app > Product management > Product identity.",
+  "IdentityName": "PDFReader.Dev",
+  "Publisher": "CN=PDFReaderDev",
+  "PublisherDisplayName": "PDF Reader contributors",
+  "DisplayName": "PDF Reader"
+}
