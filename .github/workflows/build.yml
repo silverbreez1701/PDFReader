@@ -1,0 +1,42 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+
+      - name: Security checks
+        shell: pwsh
+        run: |
+          python -m venv .venv
+          .\.venv\Scripts\python.exe -m pip install -q -r requirements.txt -r requirements-build.txt pip-audit bandit
+          .\.venv\Scripts\pip-audit.exe -r requirements.txt -r requirements-build.txt
+          .\.venv\Scripts\bandit.exe -q -ll pdf_reader.py installer\setup.py
+
+      - name: Build app and installer
+        shell: pwsh
+        run: .\build.ps1
+
+      # SignPath signs this artifact once the project is approved; see CODE_SIGNING_POLICY.md
+      - name: Upload unsigned installer
+        id: upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: PDFReader-Setup
+          path: dist/PDFReader-Setup.exe
+          if-no-files-found: error
