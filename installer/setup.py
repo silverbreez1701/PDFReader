@@ -3,7 +3,7 @@
 Built into PDFReader-Setup.exe by ..\\build.ps1, with the app bundled as payload.zip.
 
     PDFReader-Setup.exe              install (asks first)
-    PDFReader-Setup.exe /S           install silently
+    PDFReader-Setup.exe /S           install silently (add /F to reinstall the same version)
     uninstall.exe --uninstall [/S]   remove (this is what Add/Remove Programs runs)
 """
 
@@ -18,7 +18,7 @@ import zipfile
 from tkinter import Tk, messagebox
 
 APP = "PDF Reader"
-VERSION = "1.3.0"
+VERSION = "1.3.1"
 EXE = "PDFReader.exe"
 PROGID = "PDFReader.pdf"
 DEST = os.path.join(os.environ["LOCALAPPDATA"], "Programs", "PDFReader")
@@ -143,19 +143,83 @@ def uninstall():
                      creationflags=NO_WINDOW | subprocess.DETACHED_PROCESS, cwd=tempfile.gettempdir())
 
 
+# Exit codes (standard Windows Installer values, so stores and deployment tools understand them)
+EXIT_SUCCESS = 0
+EXIT_DISK_FULL = 112             # ERROR_DISK_FULL
+EXIT_CANCELLED = 1602            # ERROR_INSTALL_USEREXIT
+EXIT_FAILURE = 1603              # ERROR_INSTALL_FAILURE (anything unexpected)
+EXIT_SOURCE_UNAVAILABLE = 1612   # ERROR_INSTALL_SOURCE_ABSENT (never returned: the installer needs no network)
+EXIT_IN_PROGRESS = 1618          # ERROR_INSTALL_ALREADY_RUNNING
+EXIT_POLICY_BLOCKED = 1625       # ERROR_INSTALL_PACKAGE_REJECTED (blocked by system policy / access denied)
+EXIT_ALREADY_INSTALLED = 1638    # ERROR_PRODUCT_VERSION (this or a newer version is already installed)
+EXIT_REBOOT_REQUIRED = 3010      # ERROR_SUCCESS_REBOOT_REQUIRED (never returned: no reboot is ever needed)
+
+
+def _version_tuple(v):
+    try:
+        return tuple(int(x) for x in str(v).split("."))
+    except ValueError:
+        return (0,)
+
+
+def installed_version():
+    try:
+        with winreg.OpenKey(HKCU, UNINSTALL_KEY) as k:
+            return winreg.QueryValueEx(k, "DisplayVersion")[0]
+    except OSError:
+        return None
+
+
+def _single_instance():
+    """Return a mutex handle, or None if another PDF Reader setup is already running."""
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel32.CreateMutexW.restype = ctypes.c_void_p
+    handle = kernel32.CreateMutexW(None, False, "Local\\PDFReaderSetup")
+    if ctypes.get_last_error() == 183:  # ERROR_ALREADY_EXISTS
+        return None
+    return handle
+
+
+def _enough_disk_space():
+    with zipfile.ZipFile(resource("payload.zip")) as z:
+        needed = sum(i.file_size for i in z.infolist()) + 50 * 1024 * 1024  # files + uninstaller + headroom
+    return shutil.disk_usage(os.environ["LOCALAPPDATA"]).free >= needed
+
+
+def _error_code(exc):
+    if isinstance(exc, OSError) and (getattr(exc, "winerror", None) in (112, 39) or exc.errno == 28):
+        return EXIT_DISK_FULL
+    if isinstance(exc, PermissionError):
+        return EXIT_POLICY_BLOCKED
+    return EXIT_FAILURE
+
+
 def main():
+    """Returns an exit code (see the EXIT_ constants above)."""
     args = [a.lower() for a in sys.argv[1:]]
     quiet = "/s" in args
+    force = "/f" in args          # reinstall even if this version is already installed
+    if _single_instance() is None:
+        return EXIT_IN_PROGRESS
     root = Tk()
     root.withdraw()
     try:
         if "--uninstall" in args:
-            if quiet or messagebox.askyesno(f"Uninstall {APP}", f"Remove {APP} from this computer?"):
-                uninstall()
-                if not quiet:
-                    messagebox.showinfo(f"Uninstall {APP}", f"{APP} was removed.")
-            return
-        if not quiet and not messagebox.askyesno(
+            if not quiet and not messagebox.askyesno(f"Uninstall {APP}", f"Remove {APP} from this computer?"):
+                return EXIT_CANCELLED
+            uninstall()
+            if not quiet:
+                messagebox.showinfo(f"Uninstall {APP}", f"{APP} was removed.")
+            return EXIT_SUCCESS
+
+        current = installed_version()
+        if current and _version_tuple(current) >= _version_tuple(VERSION) and not force:
+            if quiet:
+                return EXIT_ALREADY_INSTALLED
+            if not messagebox.askyesno(f"{APP} Setup",
+                                       f"{APP} {current} is already installed.\n\nReinstall it?"):
+                return EXIT_CANCELLED
+        elif not quiet and not messagebox.askyesno(
                 f"{APP} {VERSION} Setup",
                 f"Install {APP} {VERSION} for your user account?\n\n"
                 "Setup will make these changes:\n"
@@ -165,7 +229,12 @@ def main():
                 "     (it does not make itself your default)\n"
                 "  •  Add it to Settings > Apps > Installed apps, where you can uninstall it\n\n"
                 "No administrator rights are needed."):
-            return
+            return EXIT_CANCELLED
+
+        if not _enough_disk_space():
+            if not quiet:
+                messagebox.showerror(f"{APP} Setup", "There isn't enough free disk space to install PDF Reader.")
+            return EXIT_DISK_FULL
         install()
         if not quiet and messagebox.askyesno(
                 f"{APP} Setup",
@@ -173,14 +242,15 @@ def main():
                 "Make it your default PDF app now? (Windows will open Settings, "
                 f"where you choose {APP} for .pdf.)"):
             os.startfile("ms-settings:defaultapps?registeredAppUser=PDF%20Reader")
+        return EXIT_SUCCESS
     except Exception as exc:
-        if quiet:
-            raise
-        messagebox.showerror(f"{APP} Setup", f"Something went wrong:\n\n{exc}")
-        sys.exit(1)
+        code = _error_code(exc)
+        if not quiet:
+            messagebox.showerror(f"{APP} Setup", f"Something went wrong (code {code}):\n\n{exc}")
+        return code
     finally:
         root.destroy()
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

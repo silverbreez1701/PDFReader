@@ -8,6 +8,7 @@ A deliberately tiny, open-source PDF viewer: a few small Python files.
 - Print (**Print…** button or `Ctrl+P`): choose a printer, page range and copies
 - Zoom (Zoom in / Zoom out buttons, `Ctrl` + mouse wheel, `Ctrl` `+` / `-`, `Ctrl+0` for 100%, **Fit width**)
 - Copy a page's text (`Ctrl+C`)
+- Silent install, switches and exit codes: [docs/installer.md](docs/installer.md)
 - Full keyboard and screen-reader access through the menu bar; follows Windows High Contrast and Text size (see [docs/accessibility.md](docs/accessibility.md)). Press `F1` for all shortcuts.
 
 Only the pages on screen are rendered, so large PDFs open quickly.
