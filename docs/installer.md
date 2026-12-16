@@ -23,3 +23,12 @@
 | Network failure | `1612` | Never returned: setup makes no network access |
 | Package rejected by security policy | `1625` | Blocked by policy or access denied |
 | Any other failure | `1603` | |
+
+## Store package URL
+
+GitHub release downloads redirect, which Partner Center rejects. Each release's installer is also added to the
+`downloads` branch, served directly (HTTP 200, no redirect) at:
+
+`https://raw.githubusercontent.com/silverbreez1701/PDFReader/downloads/<version>/PDFReader-Setup.exe`
+
+for example `.../downloads/v1.3.1/PDFReader-Setup.exe`. A version's file is never replaced, as the Store requires.

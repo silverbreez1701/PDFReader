@@ -77,3 +77,16 @@ jobs:
                 gh release delete "$tag" --repo "$GITHUB_REPOSITORY" --yes
               fi
             done
+          # Microsoft Store needs a download URL that doesn't redirect (release downloads do), so also
+          # add this version's installer to the 'downloads' branch, served by raw.githubusercontent.com.
+          # Each version gets its own folder, which is never changed afterwards.
+          git clone --quiet --depth 1 --branch downloads "https://x-access-token:${GH_TOKEN}@github.com/$GITHUB_REPOSITORY.git" downloads
+          if [ ! -e "downloads/$GITHUB_REF_NAME" ]; then
+            mkdir "downloads/$GITHUB_REF_NAME"
+            cp PDFReader-Setup.exe "downloads/$GITHUB_REF_NAME/"
+            cd downloads
+            git add -A
+            git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "Add $GITHUB_REF_NAME installer"
+            git push --quiet origin downloads
+          fi
+          echo "Store package URL: https://raw.githubusercontent.com/$GITHUB_REPOSITORY/downloads/$GITHUB_REF_NAME/PDFReader-Setup.exe"
