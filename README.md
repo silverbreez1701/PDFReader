@@ -29,11 +29,11 @@ The first run creates a `.venv` folder next to the script and installs the two d
 .\build.ps1
 ```
 
-```powershell
-.\install.ps1
-```
+Then run `dist\PDFReader-Setup.exe` (or share it with anyone on Windows).
 
-`build.ps1` makes a standalone `dist\PDFReader\PDFReader.exe` with PyInstaller (no Python needed to run it). `install.ps1` copies it to `%LOCALAPPDATA%\Programs\PDFReader`, adds a Start menu shortcut, registers it for `.pdf` files for your user only (no admin), and opens Settings > Default apps so you can pick **PDF Reader** for `.pdf`. Windows requires that last click to be yours. `.\uninstall.ps1` removes everything.
+`build.ps1` uses PyInstaller to make a standalone app (no Python needed to run it) and a single-file installer, `dist\PDFReader-Setup.exe`. The installer puts PDF Reader in `%LOCALAPPDATA%\Programs\PDFReader` for your user only (no admin), adds a Start menu shortcut, registers it for `.pdf` files, lists it in Installed apps so it can be uninstalled from Settings, and offers to open Settings > Default apps so you can pick **PDF Reader** for `.pdf`. Windows requires that last click to be yours.
+
+Silent install: `PDFReader-Setup.exe /S`.
 
 ## Other systems
 
