@@ -23,7 +23,21 @@ Needs Python 3.9+ (with Tkinter, which the python.org installer includes).
 
 The first run creates a `.venv` folder next to the script and installs the two dependencies into it. Nothing is installed system-wide.
 
-On other systems: `python -m venv .venv`, install `requirements.txt` into it, then run `python pdf_reader.py [file.pdf]`.
+## Install as a Windows app (and make it your default PDF viewer)
+
+```powershell
+.\build.ps1
+```
+
+```powershell
+.\install.ps1
+```
+
+`build.ps1` makes a standalone `dist\PDFReader\PDFReader.exe` with PyInstaller (no Python needed to run it). `install.ps1` copies it to `%LOCALAPPDATA%\Programs\PDFReader`, adds a Start menu shortcut, registers it for `.pdf` files for your user only (no admin), and opens Settings > Default apps so you can pick **PDF Reader** for `.pdf`. Windows requires that last click to be yours. `.\uninstall.ps1` removes everything.
+
+## Other systems
+
+`python -m venv .venv`, install `requirements.txt` into it, then run `python pdf_reader.py [file.pdf]`.
 
 ## Built with
 

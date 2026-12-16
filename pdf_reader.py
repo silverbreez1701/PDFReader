@@ -4,6 +4,7 @@ Open a file, scroll through pages, jump between pages, and zoom.
 Built on Tkinter (GUI) and pypdfium2 (PDF rendering via PDFium).
 """
 
+import os
 import sys
 import tkinter as tk
 from tkinter import filedialog, messagebox
@@ -30,6 +31,9 @@ class PdfReader(tk.Tk):
         global DPI_SCALE
         DPI_SCALE = self.winfo_fpixels("1i") / 72
         self.title("PDF Reader")
+        icon = os.path.join(getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__))), "assets", "app.ico")
+        if os.path.exists(icon) and sys.platform == "win32":
+            self.iconbitmap(default=icon)
         ui = DPI_SCALE * 72 / 96  # e.g. 2.0 on a 200% scaled display
         self.geometry(f"{int(900 * ui)}x{int(1000 * ui)}")
         self.minsize(400, 300)
