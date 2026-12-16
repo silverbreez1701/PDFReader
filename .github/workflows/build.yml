@@ -26,7 +26,7 @@ jobs:
           python -m venv .venv
           .\.venv\Scripts\python.exe -m pip install -q -r requirements.txt -r requirements-build.txt pip-audit bandit
           .\.venv\Scripts\pip-audit.exe -r requirements.txt -r requirements-build.txt
-          .\.venv\Scripts\bandit.exe -q -ll pdf_reader.py sandbox.py printing.py installer\setup.py
+          .\.venv\Scripts\bandit.exe -q -ll pdf_reader.py sandbox.py printing.py a11y.py installer\setup.py
 
       - name: Build app and installer
         shell: pwsh
@@ -64,6 +64,16 @@ jobs:
           Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org). (Application pending: this release is unsigned until it is approved.)
           Committers, reviewers and approvers: [@silverbreez1701](https://github.com/silverbreez1701). Full policy, including the privacy policy: [CODE_SIGNING_POLICY.md](https://github.com/$GITHUB_REPOSITORY/blob/main/CODE_SIGNING_POLICY.md).
 
+          Older versions are archived as [tags](https://github.com/$GITHUB_REPOSITORY/tags).
+
           **Privacy:** This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it. Full policy: [PRIVACY.md](https://github.com/$GITHUB_REPOSITORY/blob/main/PRIVACY.md).
           EOF
           gh release create "$GITHUB_REF_NAME" PDFReader-Setup.exe --repo "$GITHUB_REPOSITORY" --title "PDF Reader $GITHUB_REF_NAME" --notes-file notes.md --generate-notes
+          # Keep only the newest release on the Releases page. Older ones are archived as git tags
+          # (their source stays at https://github.com/<repo>/tags and any version can be rebuilt from its tag).
+          gh release list --repo "$GITHUB_REPOSITORY" --limit 100 --json tagName --jq '.[].tagName' |
+            while read -r tag; do
+              if [ "$tag" != "$GITHUB_REF_NAME" ]; then
+                gh release delete "$tag" --repo "$GITHUB_REPOSITORY" --yes
+              fi
+            done

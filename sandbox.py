@@ -28,7 +28,8 @@ RENDER_TIMEOUT = 30
 WORKER_MEMORY_LIMIT = 2 << 30     # 2 GB
 CONTAINER_NAME = "PDFReader.Renderer"
 
-OP_OPEN, OP_RENDER = 1, 2
+OP_OPEN, OP_RENDER, OP_TEXT = 1, 2, 3
+MAX_TEXT_BYTES = 4 << 20          # 4 MB of text per page is far more than any real page
 OK, ERR = 0, 1
 
 
@@ -94,6 +95,14 @@ def worker_main():
                 img = page.render(scale=scale).to_pil().convert("RGB")
                 page.close()
                 _send(fout, OK, struct.pack("<II", img.width, img.height) + img.tobytes())
+            elif op == OP_TEXT and pdf is not None:
+                (index,) = struct.unpack("<I", data)
+                page = pdf[index]
+                textpage = page.get_textpage()
+                text = textpage.get_text_bounded()
+                textpage.close()
+                page.close()
+                _send(fout, OK, text.encode("utf-8", "replace")[:MAX_TEXT_BYTES])
             else:
                 raise ValueError("Bad request.")
         except Exception as exc:
@@ -332,6 +341,10 @@ class Renderer:
         if not 0 < n <= MAX_PAGES or len(reply) != 4 + 16 * n:
             raise SandboxError("Renderer sent a malformed reply.")
         return [struct.unpack_from("<dd", reply, 4 + 16 * i) for i in range(n)]
+
+    def page_text(self, index):
+        reply = self._call(OP_TEXT, struct.pack("<I", index), MAX_TEXT_BYTES, RENDER_TIMEOUT)
+        return reply.decode("utf-8", "replace")
 
     def render(self, index, scale):
         from PIL import Image
