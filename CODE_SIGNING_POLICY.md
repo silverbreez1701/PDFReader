@@ -21,7 +21,7 @@ Changes from anyone who is not a committer (for example pull requests) are revie
 
 This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it.
 
-The components it uses (Python, Tkinter, PDFium via pypdfium2, Pillow) make no network connections either.
+The components it uses (Python, Tkinter, PDFium via pypdfium2, Pillow) make no network connections either. Full privacy policy: [PRIVACY.md](PRIVACY.md).
 
 ## Installation and removal
 

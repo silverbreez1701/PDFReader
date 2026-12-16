@@ -64,6 +64,6 @@ jobs:
           Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org). (Application pending: this release is unsigned until it is approved.)
           Committers, reviewers and approvers: [@silverbreez1701](https://github.com/silverbreez1701). Full policy, including the privacy policy: [CODE_SIGNING_POLICY.md](https://github.com/$GITHUB_REPOSITORY/blob/main/CODE_SIGNING_POLICY.md).
 
-          **Privacy:** This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it.
+          **Privacy:** This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it. Full policy: [PRIVACY.md](https://github.com/$GITHUB_REPOSITORY/blob/main/PRIVACY.md).
           EOF
           gh release create "$GITHUB_REF_NAME" PDFReader-Setup.exe --repo "$GITHUB_REPOSITORY" --title "PDF Reader $GITHUB_REF_NAME" --notes-file notes.md --generate-notes

@@ -27,7 +27,7 @@ Free code signing provided by [SignPath.io](https://about.signpath.io), certific
 
 Only installers built by [GitHub Actions](.github/workflows/build.yml) from this repository are signed, and each release is approved by hand. Full details: [CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md).
 
-**Privacy policy:** This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it. The components it uses (Python, Tkinter, PDFium via pypdfium2, Pillow) make no network connections either.
+**Privacy policy:** This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it. The components it uses (Python, Tkinter, PDFium via pypdfium2, Pillow) make no network connections either. Full policy: [PRIVACY.md](PRIVACY.md).
 
 ## Run from source (Windows)
 
