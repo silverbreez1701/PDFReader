@@ -80,5 +80,5 @@ When run from source (`python pdf_reader.py`) the renderer is still a separate p
 ```
 
 ```powershell
-.\.venv\Scripts\bandit.exe -q pdf_reader.py installer\setup.py
+.\.venv\Scripts\bandit.exe -q pdf_reader.py sandbox.py printing.py installer\setup.py
 ```

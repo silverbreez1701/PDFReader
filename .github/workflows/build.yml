@@ -26,7 +26,7 @@ jobs:
           python -m venv .venv
           .\.venv\Scripts\python.exe -m pip install -q -r requirements.txt -r requirements-build.txt pip-audit bandit
           .\.venv\Scripts\pip-audit.exe -r requirements.txt -r requirements-build.txt
-          .\.venv\Scripts\bandit.exe -q -ll pdf_reader.py installer\setup.py
+          .\.venv\Scripts\bandit.exe -q -ll pdf_reader.py sandbox.py printing.py installer\setup.py
 
       - name: Build app and installer
         shell: pwsh
