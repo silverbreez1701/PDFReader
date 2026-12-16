@@ -27,6 +27,16 @@ UNINSTALL_KEY = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\PDFReader"
 HKCU = winreg.HKEY_CURRENT_USER
 NO_WINDOW = subprocess.CREATE_NO_WINDOW
 
+# Call system tools by full path: Windows would otherwise look in the installer's own folder
+# (often Downloads) first, where a planted taskkill.exe/cmd.exe/powershell.exe could run instead.
+_buf = ctypes.create_unicode_buffer(260)
+ctypes.windll.kernel32.GetSystemDirectoryW(_buf, 260)
+SYSTEM32 = _buf.value
+TASKKILL = os.path.join(SYSTEM32, "taskkill.exe")
+CMD = os.path.join(SYSTEM32, "cmd.exe")
+POWERSHELL = os.path.join(SYSTEM32, r"WindowsPowerShell\v1.0\powershell.exe")
+PING = os.path.join(SYSTEM32, "PING.EXE")
+
 
 def resource(name):
     return os.path.join(getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__))), name)
@@ -63,7 +73,7 @@ def notify_shell():
 
 
 def stop_running_app():
-    subprocess.run(["taskkill", "/f", "/im", EXE], capture_output=True, creationflags=NO_WINDOW)
+    subprocess.run([TASKKILL, "/f", "/im", EXE], capture_output=True, creationflags=NO_WINDOW)
 
 
 def install():
@@ -110,7 +120,7 @@ def install():
     # Start menu shortcut
     ps = ("$s=(New-Object -ComObject WScript.Shell).CreateShortcut($env:LNK);"
           "$s.TargetPath=$env:TARGET;$s.WorkingDirectory=$env:WD;$s.Save()")
-    subprocess.run(["powershell", "-NoProfile", "-Command", ps], creationflags=NO_WINDOW, check=True,
+    subprocess.run([POWERSHELL, "-NoProfile", "-Command", ps], creationflags=NO_WINDOW, check=True,
                    env={**os.environ, "LNK": SHORTCUT, "TARGET": exe, "WD": DEST})
     notify_shell()
 
@@ -128,7 +138,7 @@ def uninstall():
         os.remove(SHORTCUT)
     notify_shell()
     # This uninstall.exe is running from inside DEST, so remove the folder after it exits.
-    subprocess.Popen(f'cmd /c ping -n 3 127.0.0.1 >nul & rmdir /s /q "{DEST}"',
+    subprocess.Popen(f'"{CMD}" /d /s /c ""{PING}" -n 3 127.0.0.1 >nul & rmdir /s /q "{DEST}""',
                      creationflags=NO_WINDOW | subprocess.DETACHED_PROCESS, cwd=tempfile.gettempdir())
 
 

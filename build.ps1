@@ -4,7 +4,7 @@ $ErrorActionPreference = "Stop"
 Set-Location $PSScriptRoot
 $py = ".venv\Scripts\python.exe"
 if (-not (Test-Path $py)) { python -m venv .venv }
-& $py -m pip install -q -r requirements.txt pyinstaller
+& $py -m pip install -q -r requirements.txt -r requirements-build.txt
 
 # 1. The app itself
 & $py -m PyInstaller --noconfirm --clean --windowed --name PDFReader `

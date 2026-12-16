@@ -15,7 +15,9 @@ from PIL import ImageTk
 GAP = 12                 # pixels between pages
 ZOOM_STEPS = [0.25, 0.33, 0.5, 0.67, 0.75, 0.9, 1.0, 1.1, 1.25, 1.5,
               1.75, 2.0, 2.5, 3.0, 4.0, 5.0]
-DPI_SCALE = 96 / 72      # PDF points -> screen pixels at 100% zoom (updated at startup)
+MAX_PAGE_PIXELS = 30_000_000  # cap per rendered page (~120 MB) so hostile page sizes can't exhaust memory
+MAX_PAGE_POINTS = 14400       # largest page size the PDF spec allows (200 inches)
+DPI_SCALE = 96 / 72     # PDF points -> screen pixels at 100% zoom (updated at startup)
 
 if sys.platform == "win32":
     try:  # render crisply on high-DPI screens instead of letting Windows blur-scale the window
@@ -113,13 +115,18 @@ class PdfReader(tk.Tk):
     def open_file(self, path):
         try:
             pdf = pdfium.PdfDocument(path)
+            # Clamp page sizes so a malformed file can't ask for absurd dimensions
+            sizes = [tuple(min(max(v, 1.0), MAX_PAGE_POINTS) for v in pdf.get_page_size(i))
+                     for i in range(len(pdf))]
+            if not sizes:
+                raise ValueError("The document has no pages.")
         except Exception as exc:
             messagebox.showerror("Could not open file", f"{path}\n\n{exc}")
             return
         if self.pdf is not None:
             self.pdf.close()
         self.pdf = pdf
-        self.sizes = [pdf.get_page_size(i) for i in range(len(pdf))]
+        self.sizes = sizes
         self.title(f"{path.replace(chr(92), '/').split('/')[-1]} - PDF Reader")
         self.page_total.config(text=f"/ {len(self.sizes)}")
         self.canvas.delete("all")
@@ -179,11 +186,17 @@ class PdfReader(tk.Tk):
         for i in visible:
             if i in self.images:
                 continue
-            page = self.pdf[i]
-            pil = page.render(scale=self.zoom * DPI_SCALE).to_pil()
-            page.close()
-            photo = ImageTk.PhotoImage(pil)
             x0, y0, _, _ = self.canvas.coords(f"bg{i}")
+            try:
+                page = self.pdf[i]
+                pil = page.render(scale=self.zoom * DPI_SCALE).to_pil()
+                page.close()
+            except Exception:  # one broken page shouldn't break the whole document
+                item = self.canvas.create_text(x0 + 20, y0 + 20, anchor="nw", fill="red",
+                                               text=f"Page {i + 1} could not be displayed.")
+                self.images[i] = (self.zoom, None, item)
+                continue
+            photo = ImageTk.PhotoImage(pil)
             item = self.canvas.create_image(x0, y0, anchor="nw", image=photo)
             self.images[i] = (self.zoom, photo, item)
         self._update_page_label()
@@ -237,7 +250,10 @@ class PdfReader(tk.Tk):
     def set_zoom(self, z):
         if not self.pdf:
             return
-        z = max(ZOOM_STEPS[0], min(z, ZOOM_STEPS[-1]))
+        # Highest zoom at which the biggest page stays under MAX_PAGE_PIXELS
+        biggest = max(w * h for w, h in self.sizes) * DPI_SCALE ** 2
+        limit = (MAX_PAGE_PIXELS / biggest) ** 0.5
+        z = max(min(ZOOM_STEPS[0], limit), min(z, ZOOM_STEPS[-1], limit))
         page = self.current_page()
         offset = 0.0
         if self.tops:  # keep the same spot on the current page in view
