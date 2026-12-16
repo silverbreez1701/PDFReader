@@ -1,7 +1,8 @@
 """Simple PDF Reader - a minimal, open-source PDF viewer.
 
 Open a file, scroll through pages, jump between pages, and zoom.
-Built on Tkinter (GUI) and pypdfium2 (PDF rendering via PDFium).
+Built on Tkinter (GUI) and pypdfium2 (PDF rendering via PDFium). PDFs are parsed only inside a
+sandboxed renderer process (see sandbox.py); this window never touches PDF data itself.
 """
 
 import os
@@ -9,8 +10,9 @@ import sys
 import tkinter as tk
 from tkinter import filedialog, messagebox
 
-import pypdfium2 as pdfium
 from PIL import ImageTk
+
+import sandbox
 
 GAP = 12                 # pixels between pages
 ZOOM_STEPS = [0.25, 0.33, 0.5, 0.67, 0.75, 0.9, 1.0, 1.1, 1.25, 1.5,
@@ -40,7 +42,9 @@ class PdfReader(tk.Tk):
         self.geometry(f"{int(900 * ui)}x{int(1000 * ui)}")
         self.minsize(400, 300)
 
-        self.pdf = None
+        self.pdf = None       # the sandboxed renderer, once a document is open
+        self.renderer = sandbox.Renderer()
+        self.protocol("WM_DELETE_WINDOW", self._quit)
         self.sizes = []       # page sizes in PDF points
         self.tops = []        # y position of each page at current zoom
         self.zoom = 1.0
@@ -146,18 +150,18 @@ class PdfReader(tk.Tk):
         if not self._is_trusted(path):
             return
         try:
-            pdf = pdfium.PdfDocument(path)
+            if os.path.getsize(path) > sandbox.MAX_PDF_BYTES:
+                raise ValueError("The file is larger than 1 GB.")
+            with open(path, "rb") as f:
+                data = f.read()
             # Clamp page sizes so a malformed file can't ask for absurd dimensions
-            sizes = [tuple(min(max(v, 1.0), MAX_PAGE_POINTS) for v in pdf.get_page_size(i))
-                     for i in range(len(pdf))]
-            if not sizes:
-                raise ValueError("The document has no pages.")
+            sizes = [tuple(min(max(v, 1.0), MAX_PAGE_POINTS) for v in size)
+                     for size in self.renderer.open(data)]
         except Exception as exc:
+            self.pdf = None
             messagebox.showerror("Could not open file", f"{path}\n\n{exc}")
             return
-        if self.pdf is not None:
-            self.pdf.close()
-        self.pdf = pdf
+        self.pdf = self.renderer
         self.sizes = sizes
         self.title(f"{path.replace(chr(92), '/').split('/')[-1]} - PDF Reader")
         self.page_total.config(text=f"/ {len(self.sizes)}")
@@ -220,9 +224,7 @@ class PdfReader(tk.Tk):
                 continue
             x0, y0, _, _ = self.canvas.coords(f"bg{i}")
             try:
-                page = self.pdf[i]
-                pil = page.render(scale=self.zoom * DPI_SCALE).to_pil()
-                page.close()
+                pil = self.renderer.render(i, self.zoom * DPI_SCALE)
             except Exception:  # one broken page shouldn't break the whole document
                 item = self.canvas.create_text(x0 + 20, y0 + 20, anchor="nw", fill="red",
                                                text=f"Page {i + 1} could not be displayed.")
@@ -312,5 +314,13 @@ class PdfReader(tk.Tk):
         self.set_zoom(avail / (widest * DPI_SCALE))
 
 
+    def _quit(self):
+        self.renderer.stop()
+        self.destroy()
+
+
 if __name__ == "__main__":
+    if "--render-worker" in sys.argv:  # this same exe, started again as the sandboxed renderer
+        sandbox.worker_main()
+        sys.exit()
     PdfReader(sys.argv[1] if len(sys.argv) > 1 else None).mainloop()

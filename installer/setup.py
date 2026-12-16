@@ -18,7 +18,7 @@ import zipfile
 from tkinter import Tk, messagebox
 
 APP = "PDF Reader"
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 EXE = "PDFReader.exe"
 PROGID = "PDFReader.pdf"
 DEST = os.path.join(os.environ["LOCALAPPDATA"], "Programs", "PDFReader")
@@ -134,6 +134,7 @@ def uninstall():
     delete_tree(r"Software\PDFReader")
     delete_value(r"Software\RegisteredApplications", APP)
     delete_tree(UNINSTALL_KEY)
+    ctypes.windll.userenv.DeleteAppContainerProfile("PDFReader.Renderer")  # the renderer's sandbox identity
     if os.path.exists(SHORTCUT):
         os.remove(SHORTCUT)
     notify_shell()

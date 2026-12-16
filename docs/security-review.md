@@ -38,9 +38,36 @@ No known vulnerabilities were found in any dependency.
 - *Installer:* installs per user to `%LOCALAPPDATA%\Programs\PDFReader` with no elevation. The bundled payload is built by us, so archive path traversal does not apply. The `.pdf` open command quotes both the exe path and `"%1"`. Registry writes are limited to HKCU keys the app owns, plus the standard `OpenWithProgids` and `RegisteredApplications` values, all removed on uninstall. System tools are now called by full `System32` path.
 - *Uninstall:* removes all registry entries, the Start menu shortcut and the install folder (deleted by a delayed `cmd` after the uninstaller exits). Verified by installing, uninstalling and checking each item.
 
+## Sandboxed rendering (added 2026-12-16)
+
+The viewer window never parses PDF data. It checks the file, reads its bytes, and sends them over a pipe to a separate renderer process (`sandbox.py`), which runs PDFium and returns plain RGB pixels.
+
+In the installed app, the renderer runs:
+
+- in an **AppContainer with no capabilities** (`PDFReader.Renderer`), at low integrity;
+- inside a **Job object**: one process only, 2 GB memory cap, killed when the viewer closes or dies, no access to the clipboard or global UI settings;
+- with process mitigations: **no child processes**, no remote or low-integrity DLLs, no legacy extension points.
+
+The viewer treats the renderer as hostile: messages are fixed binary records (never pickle), every reply is size-checked before use, and a renderer that hangs (30 s per page, 60 s to open) or crashes is killed and replaced.
+
+Verified by running a probe program inside the same sandbox:
+
+| Action from inside the sandbox | Result |
+|---|---|
+| Read a file in the user's folders | blocked |
+| List Documents | blocked |
+| Write to Desktop | blocked |
+| Write to HKCU registry | blocked |
+| Network access | blocked |
+| Start another program | blocked |
+| Write to its own private temp folder | allowed (`%LOCALAPPDATA%\Packages\pdfreader.renderer\AC\Temp`) |
+| See that other windows exist | allowed (it can't use or message them; full UI isolation would need a separate desktop) |
+
+When run from source (`python pdf_reader.py`) the renderer is still a separate process but not sandboxed, because Python's own install folder isn't readable from an AppContainer. Release builds are always sandboxed.
+
 ## Accepted risks
 
-- **PDFium is the attack surface.** Any memory-safety bug in PDFium is a bug in this app. Mitigation: PDFium is Chromium's heavily fuzzed engine, and pypdfium2 ships current builds. Keep `pypdfium2` updated and re-run `pip-audit` before each release.
+- **PDFium is the attack surface.** A memory-safety bug in PDFium could take over the renderer, but the renderer is sandboxed (see above). Mitigation: PDFium is Chromium's heavily fuzzed engine, and pypdfium2 ships current builds. Keep `pypdfium2` updated and re-run `pip-audit` before each release.
 - **Per-user install location is user-writable.** Anything already running as the user could modify the installed files. This is the norm for per-user apps (VS Code's user installer works the same way) and needs no admin rights.
 - **PyInstaller one-file installer** unpacks to `%TEMP%` while it runs. Standard PyInstaller behaviour.
 

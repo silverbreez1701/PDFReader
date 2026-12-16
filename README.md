@@ -1,6 +1,6 @@
 # PDF Reader
 
-A deliberately tiny, open-source PDF viewer: one Python file (~250 lines).
+A deliberately tiny, open-source PDF viewer: two small Python files.
 
 - Open a PDF (button, `Ctrl+O`, or pass a path on the command line)
 - Scroll continuously through all pages
@@ -8,6 +8,8 @@ A deliberately tiny, open-source PDF viewer: one Python file (~250 lines).
 - Zoom (− / + buttons, `Ctrl` + mouse wheel, `Ctrl` `+` / `-`, `Ctrl+0` for 100%, **Fit width**)
 
 Only the pages on screen are rendered, so large PDFs open quickly.
+
+**Security:** PDFs are parsed only in a separate, sandboxed renderer process (Windows AppContainer with no file, network or registry access). Non-PDF files are refused, and files downloaded from the internet get a warning first. See [docs/security-review.md](docs/security-review.md).
 
 ## Run it (Windows)
 
