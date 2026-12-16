@@ -11,7 +11,15 @@ Only the pages on screen are rendered, so large PDFs open quickly.
 
 **Security:** PDFs are parsed only in a separate, sandboxed renderer process (Windows AppContainer with no file, network or registry access). Non-PDF files are refused, and files downloaded from the internet get a warning first. See [docs/security-review.md](docs/security-review.md).
 
-## Run it (Windows)
+## Download
+
+Get **PDFReader-Setup.exe** from the [latest release](https://github.com/silverbreez1701/PDFReader/releases/latest) and run it. It installs for your user only (no admin rights needed) and can be removed from Settings > Apps.
+
+Code signing: free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org) (application pending; see [CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md)). Until then, Windows SmartScreen may warn on first run: choose **More info**, then **Run anyway**.
+
+Privacy: PDF Reader collects no data and never connects to the network.
+
+## Run from source (Windows)
 
 Needs Python 3.9+ (with Tkinter, which the python.org installer includes).
 
