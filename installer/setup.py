@@ -18,7 +18,7 @@ import zipfile
 from tkinter import Tk, messagebox
 
 APP = "PDF Reader"
-VERSION = "1.1.0"
+VERSION = "1.1.1"
 EXE = "PDFReader.exe"
 PROGID = "PDFReader.pdf"
 DEST = os.path.join(os.environ["LOCALAPPDATA"], "Programs", "PDFReader")
@@ -157,7 +157,14 @@ def main():
             return
         if not quiet and not messagebox.askyesno(
                 f"{APP} {VERSION} Setup",
-                f"Install {APP} for your user account?\n\nLocation: {DEST}\n\nNo administrator rights needed."):
+                f"Install {APP} {VERSION} for your user account?\n\n"
+                "Setup will make these changes:\n"
+                f"  •  Copy the app to {DEST}\n"
+                "  •  Add a Start menu shortcut\n"
+                "  •  Register PDF Reader as an app that can open .pdf files\n"
+                "     (it does not make itself your default)\n"
+                "  •  Add it to Settings > Apps > Installed apps, where you can uninstall it\n\n"
+                "No administrator rights are needed."):
             return
         install()
         if not quiet and messagebox.askyesno(

@@ -15,9 +15,18 @@ Only the pages on screen are rendered, so large PDFs open quickly.
 
 Get **PDFReader-Setup.exe** from the [latest release](https://github.com/silverbreez1701/PDFReader/releases/latest) and run it. It installs for your user only (no admin rights needed) and can be removed from Settings > Apps.
 
-Code signing: free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org) (application pending; see [CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md)). Until then, Windows SmartScreen may warn on first run: choose **More info**, then **Run anyway**.
+See the [Code signing policy](#code-signing-policy) below. Until signed builds are available, Windows SmartScreen may warn on first run: choose **More info**, then **Run anyway**.
 
-Privacy: PDF Reader collects no data and never connects to the network.
+## Code signing policy
+
+Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org). (Application pending: releases are unsigned until it is approved.)
+
+- Committers and reviewers: [@silverbreez1701](https://github.com/silverbreez1701)
+- Approvers: [@silverbreez1701](https://github.com/silverbreez1701)
+
+Only installers built by [GitHub Actions](.github/workflows/build.yml) from this repository are signed, and each release is approved by hand. Full details: [CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md).
+
+**Privacy policy:** This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it. The components it uses (Python, Tkinter, PDFium via pypdfium2, Pillow) make no network connections either.
 
 ## Run from source (Windows)
 

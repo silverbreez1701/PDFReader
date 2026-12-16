@@ -55,4 +55,15 @@ jobs:
       - name: Create release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" PDFReader-Setup.exe --repo "$GITHUB_REPOSITORY" --title "PDF Reader $GITHUB_REF_NAME" --generate-notes
+        run: |
+          cat > notes.md <<EOF
+          Download **PDFReader-Setup.exe** below and run it. It installs for your user only (no admin rights needed) and can be removed from Settings > Apps.
+
+          ## Code signing policy
+
+          Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org). (Application pending: this release is unsigned until it is approved.)
+          Committers, reviewers and approvers: [@silverbreez1701](https://github.com/silverbreez1701). Full policy, including the privacy policy: [CODE_SIGNING_POLICY.md](https://github.com/$GITHUB_REPOSITORY/blob/main/CODE_SIGNING_POLICY.md).
+
+          **Privacy:** This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it.
+          EOF
+          gh release create "$GITHUB_REF_NAME" PDFReader-Setup.exe --repo "$GITHUB_REPOSITORY" --title "PDF Reader $GITHUB_REF_NAME" --notes-file notes.md --generate-notes
