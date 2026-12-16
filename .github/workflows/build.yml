@@ -40,3 +40,19 @@ jobs:
           name: PDFReader-Setup
           path: dist/PDFReader-Setup.exe
           if-no-files-found: error
+
+  release:
+    # Pushing a tag like v1.0.0 publishes a GitHub Release with the installer
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: PDFReader-Setup
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" PDFReader-Setup.exe --repo "$GITHUB_REPOSITORY" --title "PDF Reader $GITHUB_REF_NAME" --generate-notes
